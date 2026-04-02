@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kárdex PEPS</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #2a3048;
+    --accent: #4fffb0;
+    --text: #e8eaf0;
+    --text-dim: #6b7494;
+    --entrada: #4fffb0;
+    --salida: #ff6b6b;
+    --saldo: #7eb8ff;
+    --inicial: #ffd166;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; padding: 24px; }
+
+  header { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  .logo { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: -1px; }
+  .logo span { color: var(--text-dim); font-weight: 400; }
+  .badge { background: var(--surface2); border: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); padding: 4px 10px; border-radius: 4px; margin-bottom: 4px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin-bottom: 28px; display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  input, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 14px; padding: 9px 12px; border-radius: 6px; outline: none; transition: border-color 0.2s; width: 100%; }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface); }
+  .field-tipo { min-width: 160px; } .field-fecha { min-width: 150px; } .field-desc { min-width: 200px; flex: 1; } .field-num { width: 130px; }
+  .btn { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; padding: 10px 22px; border-radius: 6px; border: none; cursor: pointer; transition: opacity 0.15s, transform 0.1s; white-space: nowrap; align-self: flex-end; }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); } .btn:active { transform: translateY(0); }
+  .btn-add { background: var(--accent); color: #000; }
+  .btn-clear { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+
+  .tabla-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-family: 'IBM Plex Mono', monospace; font-size: 13px; min-width: 900px; }
+  thead tr:first-child th { background: var(--surface2); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: center; }
+  thead tr:nth-child(2) th { background: var(--surface); font-size: 10px; color: var(--text-dim); padding: 7px 12px; border-bottom: 2px solid var(--border); text-align: right; }
+  thead tr:nth-child(2) th:first-child, thead tr:nth-child(2) th:nth-child(2) { text-align: left; }
+  .col-entradas { background: rgba(79,255,176,0.04); } .col-salidas { background: rgba(255,107,107,0.04); } .col-saldo { background: rgba(126,184,255,0.06); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface2); }
+  td { padding: 9px 12px; text-align: right; vertical-align: middle; }
+  td:first-child { text-align: left; font-size: 12px; color: var(--text-dim); } td:nth-child(2) { text-align: left; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; margin-right: 6px; }
+  .tag-i { background: rgba(255,209,102,0.15); color: var(--inicial); border: 1px solid rgba(255,209,102,0.3); }
+  .tag-c { background: rgba(79,255,176,0.12); color: var(--entrada); border: 1px solid rgba(79,255,176,0.3); }
+  .tag-v { background: rgba(255,107,107,0.12); color: var(--salida); border: 1px solid rgba(255,107,107,0.3); }
+  .num { font-variant-numeric: tabular-nums; }
+  .c-entrada { color: var(--entrada); } .c-salida { color: var(--salida); } .c-saldo { color: var(--saldo); } .c-dim { color: var(--text-dim); }
+  .dash { color: var(--border); }
+
+  .resumen { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+  .resumen-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 22px; flex: 1; min-width: 160px; }
+  .resumen-card .rlabel { font-size: 10px; color: var(--text-dim); font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .resumen-card .value { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; }
+  .empty { padding: 48px; text-align: center; color: var(--text-dim); font-size: 13px; }
+  .btn-del { background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; transition: color 0.15s, background 0.15s; }
+  .btn-del:hover { color: var(--salida); background: rgba(255,107,107,0.1); }
+  @media (max-width: 700px) { body { padding: 12px; } .panel { flex-direction: column; } .field-num, .field-tipo, .field-fecha { min-width: unset; width: 100%; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Kárdex <span>PEPS</span></div>
+  </div>
+  <div class="badge">Primeras Entradas · Primeras Salidas</div>
+</header>
+
+<div class="panel">
+  <div class="field field-tipo">
+    <label>Tipo</label>
+    <select id="tipo" onchange="updateFormFields()">
+      <option value="inicial">📦 Saldo inicial</option>
+      <option value="compra">🟢 Compra</option>
+      <option value="venta">🔴 Venta</option>
+    </select>
+  </div>
+  <div class="field field-fecha">
+    <label>Fecha</label>
+    <input type="date" id="fecha">
+  </div>
+  <div class="field field-desc">
+    <label>Descripción</label>
+    <input type="text" id="descripcion" placeholder="Saldo inicial mes anterior">
+  </div>
+  <div class="field field-num" id="wrap-cantidad">
+    <label>Cantidad</label>
+    <input type="number" id="cantidad" placeholder="0" min="0" step="1">
+  </div>
+  <div class="field field-num" id="wrap-costo">
+    <label>Costo unitario (S/)</label>
+    <input type="number" id="costo" placeholder="0.00" min="0" step="0.01">
+  </div>
+  <button class="btn btn-add" onclick="agregarMovimiento()">+ Agregar</button>
+  <button class="btn btn-clear" onclick="limpiarTodo()">Limpiar</button>
+</div>
+
+<div class="tabla-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th colspan="2" style="text-align:left">Movimiento</th>
+        <th colspan="3" class="col-entradas" style="color:var(--entrada)">ENTRADAS</th>
+        <th colspan="3" class="col-salidas"  style="color:var(--salida)">SALIDAS</th>
+        <th colspan="3" class="col-saldo"    style="color:var(--saldo)">SALDO FINAL</th>
+        <th></th>
+      </tr>
+      <tr>
+        <th>Fecha</th><th>Descripción</th>
+        <th class="col-entradas">Cant.</th><th class="col-entradas">C.Unit.</th><th class="col-entradas">Total</th>
+        <th class="col-salidas">Cant.</th><th class="col-salidas">C.Unit.</th><th class="col-salidas">Total</th>
+        <th class="col-saldo">Cant.</th><th class="col-saldo">C.Unit.</th><th class="col-saldo">Total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="resumen" id="resumen" style="display:none">
+  <div class="resumen-card"><div class="rlabel">Stock actual (uds)</div><div class="value c-saldo" id="res-stock">0</div></div>
+  <div class="resumen-card"><div class="rlabel">Valor inventario (S/)</div><div class="value c-saldo" id="res-valor">S/ 0.00</div></div>
+  <div class="resumen-card"><div class="rlabel">Total entradas (S/)</div><div class="value c-entrada" id="res-ent">S/ 0.00</div></div>
+  <div class="resumen-card"><div class="rlabel">Total salidas (S/)</div><div class="value c-salida" id="res-sal">S/ 0.00</div></div>
+</div>
+
+<script>
+let movimientos = [];
+document.getElementById('fecha').value = new Date().toISOString().slice(0,10);
+
+function updateFormFields() {
+  const tipo = document.getElementById('tipo').value;
+  document.getElementById('descripcion').value = '';
+  document.getElementById('wrap-costo').style.display = tipo === 'venta' ? 'none' : '';
+  document.getElementById('descripcion').placeholder =
+    tipo === 'inicial' ? 'Saldo inicial mes anterior' :
+    tipo === 'compra'  ? 'Ej: Compra proveedor ABC'   : 'Ej: Venta cliente';
+}
+
+function agregarMovimiento() {
+  const tipo  = document.getElementById('tipo').value;
+  const fecha = document.getElementById('fecha').value;
+  const desc  = document.getElementById('descripcion').value.trim() ||
+    (tipo === 'inicial' ? 'Saldo inicial' : tipo === 'compra' ? 'Compra' : 'Venta');
+  const cant  = parseFloat(document.getElementById('cantidad').value);
+  const costo = parseFloat(document.getElementById('costo').value);
+
+  if (!fecha) return alert('Ingresa una fecha.');
+  if (isNaN(cant) || cant <= 0) return alert('Cantidad inválida.');
+  if (tipo !== 'venta' && (isNaN(costo) || costo <= 0)) return alert('Costo unitario inválido.');
+  if (tipo === 'venta') {
+    const stock = saldoCapas().reduce((s,c) => s + c.cantidad, 0);
+    if (cant > stock) return alert('Stock insuficiente. Disponible: ' + fmt(stock) + ' uds.');
+  }
+
+  movimientos.push({ id: Date.now(), tipo, fecha, descripcion: desc, cantidad: cant, costo: tipo === 'venta' ? 0 : costo });
+  document.getElementById('cantidad').value = '';
+  document.getElementById('costo').value = '';
+  renderizar();
+}
+
+function limpiarTodo() {
+  if (movimientos.length && !confirm('¿Borrar todo el kárdex?')) return;
+  movimientos = []; renderizar();
+}
+
+function eliminar(id) { movimientos = movimientos.filter(m => m.id !== id); renderizar(); }
+
+function saldoCapas() {
+  let capas = [];
+  for (const m of movimientos) {
+    if (m.tipo === 'inicial' || m.tipo === 'compra') {
+      capas.push({ cantidad: m.cantidad, costo: m.costo });
+    } else {
+      let r = m.cantidad;
+      while (r > 0 && capas.length > 0) {
+        if (capas[0].cantidad <= r) { r -= capas[0].cantidad; capas.shift(); }
+        else { capas[0].cantidad -= r; r = 0; }
+      }
+    }
+  }
+  return capas;
+}
+
+function renderizar() {
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  if (!movimientos.length) {
+    tbody.innerHTML = `<tr><td colspan="12" class="empty">Sin movimientos. Agrega un saldo inicial o compra para comenzar.</td></tr>`;
+    document.getElementById('resumen').style.display = 'none';
+    return;
+  }
+
+  let capas = [];
+  let totEnt = 0, totSal = 0;
+
+  for (const m of movimientos) {
+    const fecha = m.fecha ? new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'}) : '';
+    const tagCls = m.tipo==='inicial'?'tag-i':m.tipo==='compra'?'tag-c':'tag-v';
+    const tagLbl = m.tipo==='inicial'?'INICIAL':m.tipo==='compra'?'COMPRA':'VENTA';
+
+    if (m.tipo === 'inicial' || m.tipo === 'compra') {
+      capas.push({ cantidad: m.cantidad, costo: m.costo });
+      totEnt += m.tipo === 'compra' ? m.cantidad * m.costo : 0;
+
+      const esInicial = m.tipo === 'inicial';
+      const eCol  = esInicial ? dash() : `<span class="c-entrada num">${fmt(m.cantidad)}</span>`;
+      const eCost = esInicial ? dash() : `<span class="c-entrada num">S/ ${fmt2(m.costo)}</span>`;
+      const eTot  = esInicial ? dash() : `<span class="c-entrada num">S/ ${fmt2(m.cantidad*m.costo)}</span>`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${fecha}</td>
+        <td><span class="tag ${tagCls}">${tagLbl}</span>${m.descripcion}</td>
+        <td class="col-entradas">${eCol}</td><td class="col-entradas">${eCost}</td><td class="col-entradas">${eTot}</td>
+        <td class="col-salidas">${dash()}</td><td class="col-salidas">${dash()}</td><td class="col-salidas">${dash()}</td>
+        ${renderSaldo(capas)}
+        <td><button class="btn-del" onclick="eliminar(${m.id})">✕</button></td>`;
+      tbody.appendChild(tr);
+
+    } else {
+      // PEPS salida
+      let r = m.cantidad;
+      let salCapas = [];
+      let nuevas = JSON.parse(JSON.stringify(capas));
+      while (r > 0 && nuevas.length > 0) {
+        const c = nuevas[0];
+        if (c.cantidad <= r) { salCapas.push({cantidad:c.cantidad,costo:c.costo}); totSal+=c.cantidad*c.costo; r-=c.cantidad; nuevas.shift(); }
+        else { salCapas.push({cantidad:r,costo:c.costo}); totSal+=r*c.costo; c.cantidad-=r; r=0; }
+      }
+      capas = nuevas;
+
+      for (let i = 0; i < salCapas.length; i++) {
+        const sc = salCapas[i];
+        const esF = i === 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${esF ? fecha : ''}</td>
+          <td>${esF ? `<span class="tag ${tagCls}">${tagLbl}</span>${m.descripcion}` : `<span class="c-dim" style="font-size:11px;padding-left:20px">↳ lote S/${fmt2(sc.costo)}</span>`}</td>
+          <td class="col-entradas">${dash()}</td><td class="col-entradas">${dash()}</td><td class="col-entradas">${dash()}</td>
+          <td class="col-salidas"><span class="c-salida num">${fmt(sc.cantidad)}</span></td>
+          <td class="col-salidas"><span class="c-salida num">S/ ${fmt2(sc.costo)}</span></td>
+          <td class="col-salidas"><span class="c-salida num">S/ ${fmt2(sc.cantidad*sc.costo)}</span></td>
+          ${esF ? renderSaldo(capas) : '<td class="col-saldo"></td><td class="col-saldo"></td><td class="col-saldo"></td>'}
+          <td>${esF ? `<button class="btn-del" onclick="eliminar(${m.id})">✕</button>` : ''}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+  }
+
+  // Resumen
+  const stock = capas.reduce((s,c) => s+c.cantidad, 0);
+  const valor = capas.reduce((s,c) => s+c.cantidad*c.costo, 0);
+  document.getElementById('res-stock').textContent = fmt(stock);
+  document.getElementById('res-valor').textContent = 'S/ '+fmt2(valor);
+  document.getElementById('res-ent').textContent   = 'S/ '+fmt2(totEnt);
+  document.getElementById('res-sal').textContent   = 'S/ '+fmt2(totSal);
+  document.getElementById('resumen').style.display = 'flex';
+}
+
+function renderSaldo(capas) {
+  if (!capas.length) return `<td class="col-saldo c-dim">0</td><td class="col-saldo c-dim">—</td><td class="col-saldo c-dim">S/ 0.00</td>`;
+  const totalQ = capas.reduce((s,c)=>s+c.cantidad,0);
+  const totalV = capas.reduce((s,c)=>s+c.cantidad*c.costo,0);
+  const cuStr  = capas.length===1 ? `S/ ${fmt2(capas[0].costo)}` : capas.map(c=>`${fmt(c.cantidad)}×${fmt2(c.costo)}`).join(' / ');
+  return `<td class="col-saldo c-saldo num">${fmt(totalQ)}</td><td class="col-saldo c-saldo" style="font-size:${capas.length>1?'10':'13'}px">${cuStr}</td><td class="col-saldo c-saldo num">S/ ${fmt2(totalV)}</td>`;
+}
+
+function dash() { return '<span class="dash">—</span>'; }
+function fmt(n)  { return Number(n).toLocaleString('es-PE'); }
+function fmt2(n) { return Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+// Demo
+movimientos = [
+  { id:1, tipo:'inicial', fecha:'2024-01-01', descripcion:'Saldo inicial', cantidad:500, costo:18 },
+  { id:2, tipo:'compra',  fecha:'2024-01-05', descripcion:'Compra proveedor', cantidad:600, costo:19 },
+  { id:3, tipo:'venta',   fecha:'2024-01-10', descripcion:'Venta cliente A', cantidad:700, costo:0 },
+];
+renderizar();
+</script>
+</body>
+</html>
